@@ -20,7 +20,8 @@ Phone: arrows on the left, fire on the right. Keyboard: arrow keys or WASD, spac
 - A brick takes two shots. Steel stays up. Shots cross water, tanks don't. Bushes hide tanks.
 - Two shots that meet cancel out. Your own shots can't hurt your own generator.
 - A lost tank comes back after 3 seconds and is safe for 2 more.
-- Every 20 seconds a power-up drops in the middle, unless one is still waiting there: fast engine, strong shot, shield or steel walls.
+- Every 20 seconds a power-up drops in the middle, unless one is still waiting there: Full tank (twice as fast), Go-slow (the other tank at half speed), Burglary proof (iron bars on your generator), Agbara (nothing can hurt you) or Strong shot (breaks steel).
+- NEPA can take light at any time after the first 20 seconds. It's random: about 1 fight in 4 has none, and 1 in 10 has three or more. It lasts 3 to 10 seconds, for both sides at once. You see only what's near your tank or a generator, and shots in the air. The computer sees no more than you do. The numbers are in `NEPA` in `sim.js`.
 - When time is up, the side with more tanks wins. If that's equal, the next hit wins. After one more minute it's a draw.
 - Every arena is the same map turned round, so both sides are equal. A blocked arena can't be saved.
 

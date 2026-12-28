@@ -29,6 +29,15 @@ const run = (S, n, a, b) => { const ev = []; for (let i = 0; i < n; i++) { Sim.s
   const S = Sim.create({ map: Sim.ARENAS[1].map }); S.item = { x: 8, y: 11, kind: 'wall' }; run(S, 1); assert.equal(S.map[12][5], 's'); run(S, 600); assert.equal(S.map[12][5], 'b');
   const F = Sim.create({ map: E }); F.item = { x: 8, y: 11, kind: 'fast' }; run(F, 1); const y = F.tanks[0].y; run(F, 10, { d: 0 }); assert.equal(y - F.tanks[0].y, 60);
 }
+{ // full tank, go-slow and burglary proof
+  const S = Sim.create({ map: E }); at(S, 1, 2, 12, 0); S.item = { x: 8, y: 11, kind: 'slow' }; run(S, 1); assert(S.tanks[1].slow > 238); let y = S.tanks[1].y; run(S, 20, { d: -1 }, { d: 0 }); assert.equal(y - S.tanks[1].y, 30, 'half speed');
+  S.tanks[1].fast = 99; y = S.tanks[1].y; run(S, 20, { d: -1 }, { d: 0 }); assert.equal(y - S.tanks[1].y, 60, 'full tank in a go-slow is normal speed'); run(S, 240); assert.equal(S.tanks[1].slow, 0);
+}
+{ // NEPA: how often, how long, never at the start, and the same for both
+  const n = [0, 0, 0, 0]; let min = 1e9, max = 0;
+  for (let seed = 1; seed <= 4000; seed++) { const S = Sim.create({ map: E, seed: seed * 7919 }); let k = 0; S.end = 1e9; for (let t = 0; t < 3600; t++) { S.item = null; Sim.step(S, [null, null]); if (S.ev.some(e => e.k === 'dark')) { k++; assert(S.t > 600); min = Math.min(min, S.dark); max = Math.max(max, S.dark); } } n[Math.min(k, 3)]++; }
+  console.log('NEPA in a 2-minute fight: never, once, twice, more', n.map(v => Math.round(v / 40) + '%').join(' '), 'lasting', min / 30, 'to', max / 30, 's'); assert(n[0] > 800 && n[0] < 1150 && min >= 90 && max <= 300);
+}
 // Whole fights: the same buttons give the same fight, every fight ends, and neither side is luckier
 const fight = (map, a, b, seed) => { const S = Sim.create({ map, seed }), m = [{ seed: seed * 7 + 1 }, { seed: seed * 13 + 5 }], log = []; while (!S.over) { const i = [bot(S, 0, a, m[0]), bot(S, 1, b, m[1])]; log.push(i); Sim.step(S, i); for (const T of S.tanks) assert(T.x >= 0 && T.y >= 0 && T.x <= 416 && T.y <= 416); } return { S, log }; };
 { const { S, log } = fight(Sim.ARENAS[0].map, 'tough', 'boss', 5), R = Sim.create({ map: Sim.ARENAS[0].map, seed: 5 }); for (const i of log) Sim.step(R, i); assert.deepEqual(R, S); }

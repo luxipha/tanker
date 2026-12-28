@@ -6,7 +6,10 @@
   const SPEED = 3, SHOT = 12, COOL = 15, LIVES = 3, GEN = 3; // units a step, steps between shots, tanks each, hits a generator takes
   const ALARM = 3 * HZ; // after a hit, a generator can't be hit again for this long: time to run back and defend
   const BACK = 3 * HZ, SAFE = 2 * HZ, DROP = 20 * HZ, EXTRA = 60 * HZ;
-  const KINDS = ['fast', 'shot', 'shield', 'wall'], LASTS = { fast: 10 * HZ, shield: 8 * HZ, wall: 20 * HZ };
+  const KINDS = ['fast', 'slow', 'wall', 'shield', 'shot'], LASTS = { fast: 10 * HZ, slow: 8 * HZ, shield: 8 * HZ, wall: 20 * HZ };
+  // NEPA: after a quiet start, every stretch has a chance that light goes at some moment in it. Often never, sometimes again and again.
+  // It's dark for both sides at the same time. SEE: how far a tank can see in the dark.
+  const NEPA = { every: 20 * HZ, chance: .25, min: 3 * HZ, max: 10 * HZ }, SEE = C * 3.4;
   // b brick (two shots), s steel, w water, g bush. During a fight, c is a cracked brick. Only the top half is written: the bottom is the same map turned round, so both sides are equal.
   const TOP = '......b..b....';
   const turn = half => [...half, ...half.map(r => [...r].reverse().join('')).reverse()];
@@ -36,8 +39,8 @@
     && map.every((r, y) => [...r].every((k, x) => k === map[N - 1 - y][N - 1 - x] && (!fixed(x, y) || k === ARENAS[0].map[y][x] || k === '.'))) && open(map);
 
   const rnd = S => { S.seed = S.seed + 0x6D2B79F5 | 0; let t = Math.imul(S.seed ^ S.seed >>> 15, 1 | S.seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const tank = side => ({ x: START[side][0] * C, y: START[side][1] * C, d: START[side][2], go: false, cool: 0, lives: LIVES, out: 0, safe: SAFE, fast: 0, strong: false });
-  const create = ({ map, secs = 120, seed = 1 }) => ({ t: 0, end: secs * HZ, extra: false, seed: seed | 0, map: map.map(r => [...r]), tanks: [tank(0), tank(1)], gens: [GEN, GEN], alarm: [0, 0], wall: [0, 0], shots: [], item: null, over: null, ev: [] });
+  const tank = side => ({ x: START[side][0] * C, y: START[side][1] * C, d: START[side][2], go: false, cool: 0, lives: LIVES, out: 0, safe: SAFE, fast: 0, slow: 0, strong: false });
+  const create = ({ map, secs = 120, seed = 1 }) => ({ t: 0, end: secs * HZ, extra: false, seed: seed | 0, map: map.map(r => [...r]), tanks: [tank(0), tank(1)], gens: [GEN, GEN], alarm: [0, 0], wall: [0, 0], shots: [], item: null, nepa: 0, dark: 0, over: null, ev: [] });
 
   const solid = (S, x, y) => x < 0 || y < 0 || x >= N || y >= N || 'bcsw'.includes(S.map[y][x]) || baseAt(x, y) >= 0;
   const fits = (S, me, x, y) => {
@@ -58,7 +61,7 @@
   const finish = (S, winner, why) => { if (!S.over) { S.over = { winner, why, left: Math.max(0, S.end - S.t) }; S.ev.push({ k: 'over' }); } };
   const hitTank = (S, me, by) => {
     const T = S.tanks[me]; if (T.safe) { S.ev.push({ k: 'clang', x: T.x + 16, y: T.y + 16 }); return; }
-    T.lives--; T.out = BACK; T.go = false; T.fast = 0; T.strong = false; S.ev.push({ k: 'dead', me, x: T.x + 16, y: T.y + 16 });
+    T.lives--; T.out = BACK; T.go = false; T.fast = 0; T.slow = 0; T.strong = false; S.ev.push({ k: 'dead', me, x: T.x + 16, y: T.y + 16 });
     if (S.extra) finish(S, by, 'next'); else if (!T.lives) finish(S, by, 'tanks');
   };
   const land = (S, b, x, y) => { // what a shot hits on this square: true if it stops
@@ -78,7 +81,7 @@
   };
   const give = (S, me, kind) => {
     const T = S.tanks[me]; S.ev.push({ k: 'get', me, kind });
-    if (kind === 'fast') T.fast = LASTS.fast; else if (kind === 'shot') T.strong = true; else if (kind === 'shield') T.safe = Math.max(T.safe, LASTS.shield);
+    if (kind === 'fast') T.fast = LASTS.fast; else if (kind === 'slow') S.tanks[1 - me].slow = LASTS.slow; else if (kind === 'shot') T.strong = true; else if (kind === 'shield') T.safe = Math.max(T.safe, LASTS.shield);
     else { S.wall[me] = LASTS.wall; steel(S, me, true); }
   };
   const drop = S => { // somewhere open in the middle, so it's as near to one side as the other
@@ -90,8 +93,11 @@
   // One step. inputs: for each side { d: 0-3 or -1, f: true while the fire button is down }
   const step = (S, inputs) => {
     S.ev = []; if (S.over) return S; S.t++;
+    if (S.t % NEPA.every === 0 && rnd(S) < NEPA.chance) S.nepa = S.t + 1 + Math.floor(rnd(S) * (NEPA.every - 1));
+    if (S.dark && !--S.dark) S.ev.push({ k: 'light' });
+    if (S.nepa && S.t >= S.nepa && !S.dark) { S.nepa = 0; S.dark = NEPA.min + Math.floor(rnd(S) * (NEPA.max - NEPA.min + 1)); S.ev.push({ k: 'dark' }); }
     for (const me of [0, 1]) {
-      const T = S.tanks[me], I = inputs[me] || { d: -1 }; if (T.cool) T.cool--; if (T.safe) T.safe--; if (T.fast) T.fast--;
+      const T = S.tanks[me], I = inputs[me] || { d: -1 }; if (T.cool) T.cool--; if (T.safe) T.safe--; if (T.fast) T.fast--; if (T.slow) T.slow--;
       if (S.alarm[me]) S.alarm[me]--;
       if (S.wall[me] && !--S.wall[me]) steel(S, me, false);
       if (T.out) { // coming back
@@ -100,7 +106,7 @@
         Object.assign(T, { x: x * C, y: y * C, d, out: 0, safe: SAFE, cool: 0 }); S.ev.push({ k: 'back', me }); continue;
       }
       T.go = I.d >= 0 && I.d < 4;
-      if (T.go) { T.d = I.d; for (let i = 0; i < SPEED * (T.fast ? 2 : 1); i++) drive(S, me); }
+      if (T.go) { T.d = I.d; const n = SPEED * (T.fast ? 2 : 1); for (let i = 0; i < (T.slow ? (n + S.t % 2) >> 1 : n); i++) drive(S, me); }
       if (I.f && !T.cool && !S.shots.some(b => b.by === me)) { T.cool = COOL; S.shots.push({ x: T.x + 16 + DX[T.d] * 10, y: T.y + 16 + DY[T.d] * 10, d: T.d, by: me, strong: T.strong }); S.ev.push({ k: 'shot', me }); }
       if (S.item && Math.abs(T.x - S.item.x * C) < 22 && Math.abs(T.y - S.item.y * C) < 22) { const k = S.item.kind; S.item = null; give(S, me, k); }
     }
@@ -124,6 +130,6 @@
     } else if (S.extra && S.t >= S.end + EXTRA) finish(S, -1, 'draw');
     return S;
   };
-  const api = { N, C, W, HZ, DX, DY, LIVES, GEN, ALARM, KINDS, LASTS, ARENAS, BASE, START, baseAt, fixed, open, valid, create, step, solid };
+  const api = { N, C, W, HZ, DX, DY, LIVES, GEN, ALARM, KINDS, LASTS, NEPA, SEE, walls, ARENAS, BASE, START, baseAt, fixed, open, valid, create, step, solid };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

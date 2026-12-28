@@ -30,8 +30,15 @@ const square = (c, k, x, y, n) => { // one square of the map
   else if (k === 'w') { r(COL.w, 0, 0, 26, 26); r('#5fa9cb', 0, 5, 26, 2); r('#5fa9cb', 0, 18, 26, 2); }
   else if (k === 'g') { r(COL.g, 0, 0, 26, 26); c.fillStyle = '#3a6126'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) c.fillRect(x + (i * 6.5 + 1) * n / 26, y + (j * 6.5 + 1) * n / 26, 4.5 * n / 26, 4.5 * n / 26); }
 };
-const ITEM = { fast: ['Fast engine', 'Drive twice as fast for 10 seconds.', '#f6b92b', 'M13 2 4 14h6l-2 8 10-13h-6z'], shot: ['Strong shot', 'One shot breaks a brick, and steel breaks too. Lasts until you lose a tank.', '#ff6b55', 'M4 15h11v5H4zM6 9h7v5H6zM12 3h3v7h-3zM17 3h4v3h-4zM17 8h4v2h-4z'], shield: ['Shield', 'Nothing can hurt you for 8 seconds.', '#4aa3e8', 'M12 2 3 5v8c0 5 5 8 9 9 4-1 9-4 9-9V5z'], wall: ['Steel walls', 'The bricks around your generator turn to steel for 20 seconds.', '#b9bfb4', 'M2 3h9v8H2zM13 3h9v8h-9zM2 13h9v8H2zM13 13h9v8h-9z'] };
+const ITEM = { fast: ['Full tank', 'Fuel full ground. Drive twice as fast for 10 seconds.', '#f6b92b', 'M4 3h9v18H4zM6 5v5h5V5zM14 9h3v8h2V8l-3-3 1-1 4 4v11h-6v-8h-1z'], slow: ['Go-slow', 'Traffic holds the other tank. Half speed for 8 seconds.', '#ffdf8a', 'M2 6h17l3 5v7H2zM4 8v3h4V8zM10 8v3h4V8zM16 8v3h3l-2-3zM5 19h4v3H5zM15 19h4v3h-4z'], shot: ['Strong shot', 'One shot breaks a brick, and steel breaks too. Lasts until you lose a tank.', '#ff6b55', 'M4 15h11v5H4zM6 9h7v5H6zM12 3h3v7h-3zM17 3h4v3h-4zM17 8h4v2h-4z'], shield: ['Agbara', 'Nothing can hurt you for 8 seconds.', '#4aa3e8', 'M12 2 3 5v8c0 5 5 8 9 9 4-1 9-4 9-9V5z'], wall: ['Burglary proof', 'Iron bars cover your generator for 20 seconds.', '#b9bfb4', 'M2 2h20v2H2zM2 20h20v2H2zM2 11h20v2H2zM3 4h2v16H3zM8 4h2v16H8zM14 4h2v16h-2zM19 4h2v16h-2z'] };
 const item = (c, kind, x, y, n) => { c.fillStyle = COL.dark; c.fillRect(x, y, n, n); c.strokeStyle = ITEM[kind][2]; c.lineWidth = n / 14; c.strokeRect(x + n / 28, y + n / 28, n * 13 / 14, n * 13 / 14); c.save(); c.translate(x + n * .17, y + n * .17); ink(c, n * .66, [[ITEM[kind][2], ITEM[kind][3]]]); c.restore(); };
+const danfo = (c, x, y, n, flip) => { c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); c.translate(-n / 2, -n / 2); ink(c, n, [[COL.sun, 'M1 5h18l4 6v8H1z'], [COL.dark, 'M1 13h22v2H1zM4 18h5v4H4zM15 18h5v4h-5z'], ['#cfe3f2', 'M3 7h4v4H3zM9 7h4v4H9zM15 7h3l3 4h-6z']]); c.restore(); };
+const bars = (c, x, y, n) => { square(c, 'b', x, y, n); c.save(); c.translate(x, y); c.scale(n / 26, n / 26); c.fillStyle = '#1d24188c'; c.fillRect(0, 0, 26, 26); c.fillStyle = COL.cream; for (const [a, b, w, h] of [[0, 2, 26, 3], [0, 21, 26, 3], [2, 0, 3, 26], [9, 0, 3, 26], [16, 0, 3, 26], [23, 0, 3, 26]]) c.fillRect(a, b, w, h); c.restore(); };
+const night = (c, lamps) => { // everything black, with a soft hole for each light
+  const e = night.e ??= document.createElement('canvas'), n = 448; if (e.width !== n) e.width = e.height = n; const q = e.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, n, n); q.fillStyle = '#0a0d08'; q.fillRect(0, 0, n, n); q.globalCompositeOperation = 'destination-out';
+  for (const [x, y, r] of lamps) { const g = q.createRadialGradient(x, y, r * .7, x, y, r); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); q.fillStyle = g; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); }
+  c.drawImage(e, -6, -6, W + 12, W + 12);
+};
 const blast = (c, x, y, n) => { c.save(); c.translate(x - n / 2, y - n / 2); ink(c, n, [[COL.sun, 'M10 0h4v4h4V2h3v4h-2v4h5v4h-4v3h2v4h-4v-2h-3v5h-5v-4H6v2H2v-4h3v-3H0v-4h4V7H2V3h4v2h4z'], [COL.red, 'M9 6h6v3h3v6h-3v3H9v-3H6V9h3z'], [COL.cream, 'M10 10h4v4h-4z']]); c.restore(); };
 // A canvas that stays sharp: draw() works in units of its own width
 const paint = (e, w, h, draw) => { if (!e) return; const s = Math.max(1, Math.round(e.clientWidth * Math.min(3, devicePixelRatio || 1)) / w); e.width = Math.round(w * s); e.height = Math.round(h * s); const c = e.getContext('2d'); c.scale(s, s); draw(c); };
@@ -79,7 +86,8 @@ const screens = {
     paint($('how2'), 130, 130, c => { bg(c); patch(c, ['.....', '.bbb.', '.b.b.', '.b.b.']); gen(c, 39, 54, 52, 52, 0); });
   },
   power() {
-    show('power', `${top('Power-ups', 'back')}<p>One drops in the middle every 20 seconds. The first tank there gets it.</p><div class="stack" style="gap:22px">${KINDS.map(k => `<div class="step pw"><canvas id="pw-${k}" aria-hidden="true"></canvas><div><h2>${ITEM[k][0]}</h2><p>${ITEM[k][1]}</p></div></div>`).join('')}</div>`);
+    show('power', `${top('Power-ups', 'back')}<p>One drops in the middle every 20 seconds. The first tank there gets it.</p><div class="stack" style="gap:22px">${KINDS.map(k => `<div class="step pw"><canvas id="pw-${k}" aria-hidden="true"></canvas><div><h2>${ITEM[k][0]}</h2><p>${ITEM[k][1]}</p></div></div>`).join('')}<div class="step pw"><canvas id="pw-nepa" aria-hidden="true"></canvas><div><h2>And NEPA</h2><p>Light can go at any time, for both of you. You only see around your own tank, but the gens stay on.</p></div></div></div>`);
+    paint($('pw-nepa'), 80, 80, c => { c.fillStyle = '#0a0d08'; c.fillRect(0, 0, 80, 80); c.fillStyle = COL.sand; c.beginPath(); c.arc(40, 42, 27, 0, 7); c.fill(); tank(c, 40, 42, 34, 0); });
     for (const k of KINDS) paint($('pw-' + k), 80, 80, c => item(c, k, 0, 0, 80));
   },
   arena() {
@@ -125,7 +133,7 @@ const begin = () => {
   F = { arena: a, level, S: Sim.create({ map: a.map, secs, seed: Math.floor(Math.random() * 2 ** 31) }), mem: { seed: Math.floor(Math.random() * 2 ** 31) }, held: [], fire: false, tapFire: false, turn: -1, bits: [], count: 3, lag: 0, last: 0, paused: false, roll: [0, 0], told: '' };
   if (location.hash !== '#fight') history.pushState(null, '', '#fight');
   show('fight', `<h1 class="px" tabindex="-1" style="position:absolute;opacity:0;pointer-events:none">${esc(a.name)}</h1><div class="hud"><div><b>You</b><span id="mylives" style="color:var(--sun)"></span></div><button id="clock" data-act="pause" aria-label="Pause">2:00</button><div><b>${LEVEL[level]}</b><span id="itslives" style="color:var(--blue)"></span></div></div>
-    <div id="board"><canvas id="cv" role="img" aria-label="The arena"></canvas><div id="over"></div></div><p id="tell" role="status">You're yellow, at the bottom.</p>
+    <div id="board"><canvas id="cv" role="img" aria-label="The arena"></canvas><div id="flash" class="px" hidden>UP NEPA!</div><div id="over"></div></div><p id="tell" role="status">You're yellow, at the bottom.</p>
     <div class="pad"><div id="stick" role="group" aria-label="Drive">${[0, 90, 180, 270].map(r => `<i>${I.arrow(r)}</i>`).join('')}</div><button id="fire" class="px" aria-label="Fire">FIRE</button></div>`, 'fight');
   F.prev = snap(F.S); hud(); draw(1); controls(); countdown();
 };
@@ -166,29 +174,36 @@ const hear = S => { for (const e of S.ev) {
   else if (e.k === 'clang') { spray(e.x, e.y, COL.cream, 3); tone('triangle', 1300, 700, .06, .05); }
   else if (e.k === 'dead') { F.bits.push({ boom: true, x: e.x, y: e.y, life: 16, vx: 0, vy: 0 }); spray(e.x, e.y, TANKS[e.me][0], 14, 3.4); boom(.5, .4, 900); F.shake = 10; if (!e.me) { buzz([60, 40, 90]); say(S.tanks[0].lives ? `<b>They got you.</b> ${S.tanks[0].lives} ${S.tanks[0].lives > 1 ? 'tanks' : 'tank'} left. Back in 3 seconds.` : ''); } else if (S.tanks[1].lives) say(`<b>Got them!</b> ${S.tanks[1].lives} ${S.tanks[1].lives > 1 ? 'tanks' : 'tank'} to go.`); }
   else if (e.k === 'gen') { spray(e.x, e.y, COL.sun, 14, 3); boom(.4, .4, 700); F.shake = 8; const n = S.gens[e.side]; if (n) { if (e.side) say(`<b>Hit!</b> ${n} more to go. It's safe for 3 seconds.`); else { buzz([80, 50, 80]); say(`<b>Your generator is hit!</b> It can take ${n} more. Go back and defend.`, 4); } } }
-  else if (e.k === 'get') { if (!e.me) { tone('square', 520, 540, .08, .05); tone('square', 780, 800, .12, .05, .08); say(`<b>${ITEM[e.kind][0]}.</b> ${ITEM[e.kind][1]}`); } else say(`They got <b>${ITEM[e.kind][0].toLowerCase()}</b>.`); }
+  else if (e.k === 'get') { if (!e.me) { tone('square', 520, 540, .08, .05); tone('square', 780, 800, .12, .05, .08); say(`<b>${ITEM[e.kind][0]}.</b> ${ITEM[e.kind][1]}`); } else say(e.kind === 'slow' ? "<b>Go-slow!</b> You're stuck in traffic. Half speed for 8 seconds." : `They got <b>${ITEM[e.kind][0]}</b>.`); }
   else if (e.k === 'drop') { tone('sine', 700, 900, .15, .05); say('<b>A power-up!</b> Get there first.'); }
+  else if (e.k === 'dark') { F.flash = null; $('flash').hidden = true; tone('sawtooth', 180, 40, .7, .05); buzz(40); say('<b>NEPA took light!</b> You can only see around your tank. The gens are still on.', 12); }
+  else if (e.k === 'light') { F.flash = S.t + HZ * 1.3; $('flash').hidden = false; [392, 523, 659, 784].forEach((f, i) => tone('square', f, f * 1.01, .14, .05, i * .07)); say('<b>Light is back.</b> Check where they are now.'); }
   else if (e.k === 'extra') { say('<b>Next hit wins.</b> You have the same tanks left. Hit them or their generator first.', 99); tone('square', 220, 440, .4, .06); buzz(120); }
 } };
 const press = () => { const d = F.held.length ? F.held[F.held.length - 1] : F.stick, turn = F.turn; F.turn = -1; const f = F.fire || F.tapFire; F.tapFire = false; return { d: d >= 0 ? d : turn, f }; }; // a quick tap still counts
 const frame = t => {
   if (!F || F.paused) return; const f = F, ms = 1000 / HZ; f.lag = Math.min(f.lag + t - f.last, 150); f.last = t;
-  while (f.lag >= ms && !f.S.over) { f.lag -= ms; f.prev = snap(f.S); const input = press(); Sim.step(f.S, [input, Bot(f.S, 1, f.level, f.mem)]); hear(f.S); f.S.tanks.forEach((T, i) => { if (T.go && (T.x !== f.prev.tanks[i].x || T.y !== f.prev.tanks[i].y)) f.roll[i] += T.fast ? 2 : 1; }); for (const b of f.bits) { b.x += b.vx; b.y += b.vy; b.vy += .05; b.life--; } f.bits = f.bits.filter(b => b.life > 0); if (f.shake) f.shake--; if (f.quiet && f.S.t > f.quiet) { f.quiet = 0; f.told = ''; $('tell').textContent = ''; } }
+  while (f.lag >= ms && !f.S.over) { f.lag -= ms; f.prev = snap(f.S); const input = press(); Sim.step(f.S, [input, Bot(f.S, 1, f.level, f.mem)]); hear(f.S); f.S.tanks.forEach((T, i) => { if (T.go && (T.x !== f.prev.tanks[i].x || T.y !== f.prev.tanks[i].y)) f.roll[i] += T.fast ? 2 : 1; }); for (const b of f.bits) { b.x += b.vx; b.y += b.vy; b.vy += .05; b.life--; } f.bits = f.bits.filter(b => b.life > 0); if (f.shake) f.shake--; if (f.flash && f.S.t > f.flash) { f.flash = null; $('flash').hidden = true; } if (f.quiet && f.S.t > f.quiet) { f.quiet = 0; f.told = ''; $('tell').textContent = ''; } }
   hud(); draw(f.S.over ? 1 : f.lag / ms);
   if (f.S.over) { f.done ??= t; for (const b of f.bits) { b.x += b.vx / 2; b.y += b.vy / 2; b.life -= .5; } f.bits = f.bits.filter(b => b.life > 0); if (t - f.done > 1300) return result(); }
   f.raf = requestAnimationFrame(frame);
 };
 const draw = k => {
   const e = $('cv'); if (!e) return; const S = F.S, P = F.prev, px = Math.round(e.clientWidth * Math.min(2.5, devicePixelRatio || 1)); if (e.width !== px) e.width = e.height = px;
-  const c = e.getContext('2d'), s = px / W, mid = (a, b) => a + (b - a) * k; c.setTransform(s, 0, 0, s, 0, 0); if (F.shake && !still.matches) c.translate((F.shake % 3 - 1) * 2, (F.shake % 2) * 2);
-  c.fillStyle = COL.sand; c.fillRect(-4, -4, W + 8, W + 8); const n = C + .4;
-  S.map.forEach((r, y) => r.forEach((q, x) => { if (q !== '.' && q !== 'g') square(c, q, x * C, y * C, n); }));
+  const c = e.getContext('2d'), s = px / W, mid = (a, b) => a + (b - a) * k; if (!S.dark) F.len = 0; else F.len ||= S.dark; const last = F.len; c.setTransform(s, 0, 0, s, 0, 0); if (F.shake && !still.matches) c.translate((F.shake % 3 - 1) * 2, (F.shake % 2) * 2);
+  c.fillStyle = COL.sand; c.fillRect(-4, -4, W + 8, W + 8); const n = C + .4, barred = new Set([0, 1].flatMap(i => S.wall[i] ? Sim.walls(i).map(([x, y]) => x + y * N) : []));
+  S.map.forEach((r, y) => r.forEach((q, x) => { if (q !== '.' && q !== 'g') { if (q === 's' && barred.has(x + y * N)) bars(c, x * C, y * C, n); else square(c, q, x * C, y * C, n); } }));
   BASE.forEach(([x, y], i) => { if (S.gens[i] > 0 || Math.floor(S.t / 4) % 2) gen(c, x * C, y * C, 2 * C, C, i, S.gens[i]); else gen(c, x * C, y * C, 2 * C, C, i, 0); if (S.alarm[i] && Math.floor(S.alarm[i] / 5) % 2) { c.strokeStyle = COL.cream; c.lineWidth = 3; c.strokeRect(x * C + 1.5, y * C + 1.5, 2 * C - 3, C - 3); } });
   if (S.item) item(c, S.item.kind, S.item.x * C - 2, S.item.y * C - 2 + (still.matches ? 0 : Math.sin(S.t / 6) * 2), C + 4);
   S.tanks.forEach((T, i) => { if (T.out || !T.lives) return; const o = P.tanks[i], jump = o.out || Math.abs(o.x - T.x) + Math.abs(o.y - T.y) > 40, x = (jump ? T.x : mid(o.x, T.x)) + 16, y = (jump ? T.y : mid(o.y, T.y)) + 16; tank(c, x, y, C, i, T.d, F.roll[i] >> 2 & 1);
     if (T.safe && (T.safe > 30 || Math.floor(T.safe / 4) % 2)) { c.strokeStyle = COL.blue; c.lineWidth = 3.5; c.fillStyle = '#4aa3e83a'; c.beginPath(); c.arc(x, y, 23, 0, 7); c.fill(); c.stroke(); } if (T.strong) { c.fillStyle = COL.red; c.fillRect(x - 3, y - 3, 6, 6); } });
   S.map.forEach((r, y) => r.forEach((q, x) => { if (q === 'g') { const under = S.tanks[0]; c.globalAlpha = !under.out && Math.abs(under.x - x * C) < C && Math.abs(under.y - y * C) < C ? .6 : 1; square(c, q, x * C, y * C, n); c.globalAlpha = 1; } }));
-  for (const b of S.shots) { const o = P.shots.find(q => q.by === b.by) || b; c.fillStyle = b.strong ? COL.red : COL.dark; const x = mid(o.x, b.x), y = mid(o.y, b.y), h = Sim.DX[b.d]; c.fillRect(x - (h ? 6 : 3.5), y - (h ? 3.5 : 6), h ? 12 : 7, h ? 7 : 12); }
+  S.tanks.forEach((T, i) => { if (!T.slow || T.out) return; const x = T.x + 16, y = T.y + 16, up = !(T.d % 2); for (const s of [-1, 1]) danfo(c, x + (up ? s * 27 : 0), y + (up ? 0 : s * 25), 24, s < 0); });
+  if (S.dark && !(S.dark > last - 14 && S.dark % 5 < 2)) { // it flickers as it goes
+    const T = S.tanks[0], o = P.tanks[0], lamps = [[(5 + 1) * C, 13.5 * C, 54], [8 * C, .5 * C, 54]]; if (!T.out) lamps.push([o.out ? T.x + 16 : mid(o.x, T.x) + 16, o.out ? T.y + 16 : mid(o.y, T.y) + 16, Sim.SEE]);
+    for (const b of S.shots) { const p = P.shots.find(q => q.by === b.by) || b; lamps.push([mid(p.x, b.x), mid(p.y, b.y), 20]); } for (const b of F.bits) if (b.boom) lamps.push([b.x, b.y, 60]); night(c, lamps);
+  }
+  for (const b of S.shots) { const o = P.shots.find(q => q.by === b.by) || b; c.fillStyle = b.strong ? COL.red : S.dark ? COL.sun : COL.dark; const x = mid(o.x, b.x), y = mid(o.y, b.y), h = Sim.DX[b.d]; c.fillRect(x - (h ? 6 : 3.5), y - (h ? 3.5 : 6), h ? 12 : 7, h ? 7 : 12); }
   for (const b of F.bits) if (b.boom) blast(c, b.x, b.y, 40 + (16 - b.life) * 2.4); else { c.fillStyle = b.col; c.fillRect(b.x - b.n / 2, b.y - b.n / 2, b.n, b.n); }
 };
 const result = () => {

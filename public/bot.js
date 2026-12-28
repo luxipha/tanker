@@ -47,7 +47,9 @@
       }
     }
     // The other tank is in its sights
-    const hid = S.map[cell(E.y)]?.[cell(E.x)] === 'g' && Math.hypot(E.x - T.x, E.y - T.y) > C * 2.5, d = E.out || hid || E.safe > 30 ? -1 : sees(S, me, E.x + 16, E.y + 16);
+    // In the dark it sees no more than you do: what's near its tank, or beside a generator
+    const far = Math.hypot(E.x - T.x, E.y - T.y), lit = Sim.BASE.some(([x, y]) => Math.hypot(E.x - (x + .5) * C, E.y - y * C) < C * 1.8);
+    const hid = (S.dark && far > Sim.SEE && !lit) || S.map[cell(E.y)]?.[cell(E.x)] === 'g' && far > C * 2.5, d = E.out || hid || E.safe > 30 ? -1 : sees(S, me, E.x + 16, E.y + 16);
     if (d >= 0) {
       if (!m.see) m.skip = rnd(m) < L.miss; m.see++;
       if (!m.skip && m.see > L.react) { if (T.d !== d) { out.d = d; return out; } out.f = true; if (m.see % 9 < 5) out.d = d; return out; }
