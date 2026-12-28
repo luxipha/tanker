@@ -47,7 +47,7 @@
     for (const a of [x, x + C - 1]) for (const b of [y, y + C - 1]) if (solid(S, Math.floor(a / C), Math.floor(b / C))) return false;
     const T = S.tanks[me], o = S.tanks[1 - me]; if (o.out || !o.lives) return true;
     const hit = (x, y) => Math.abs(x - o.x) < C && Math.abs(y - o.y) < C;
-    return !hit(x, y) || (hit(T.x, T.y) && Math.hypot(x - o.x, y - o.y) > Math.hypot(T.x - o.x, T.y - o.y));
+    return !hit(x, y) || (hit(T.x, T.y) && (x - o.x) ** 2 + (y - o.y) ** 2 > (T.x - o.x) ** 2 + (T.y - o.y) ** 2);
   };
   const drive = (S, me) => {
     const T = S.tanks[me], nx = T.x + DX[T.d], ny = T.y + DY[T.d];
@@ -130,6 +130,16 @@
     } else if (S.extra && S.t >= S.end + EXTRA) finish(S, -1, 'draw');
     return S;
   };
-  const api = { N, C, W, HZ, DX, DY, LIVES, GEN, ALARM, KINDS, LASTS, NEPA, SEE, walls, ARENAS, BASE, START, baseAt, fixed, open, valid, create, step, solid };
+  const copy = S => ({ ...S, map: S.map.map(r => r.slice()), tanks: S.tanks.map(T => ({ ...T })), gens: [...S.gens], alarm: [...S.alarm], wall: [...S.wall], shots: S.shots.map(b => ({ ...b })), item: S.item && { ...S.item }, over: S.over && { ...S.over }, ev: [] });
+  // The same fight seen from the other end: side 1 becomes side 0, at the bottom
+  const flip = S => ({ ...S, map: [...S.map].reverse().map(r => [...r].reverse()), tanks: [1, 0].map(i => ({ ...S.tanks[i], x: W - C - S.tanks[i].x, y: W - C - S.tanks[i].y, d: (S.tanks[i].d + 2) % 4 })),
+    gens: [S.gens[1], S.gens[0]], alarm: [S.alarm[1], S.alarm[0]], wall: [S.wall[1], S.wall[0]], shots: S.shots.map(b => ({ ...b, x: W - b.x, y: W - b.y, d: (b.d + 2) % 4, by: 1 - b.by })),
+    item: S.item && { ...S.item, x: N - 1 - S.item.x, y: N - 1 - S.item.y }, over: S.over && { ...S.over, winner: S.over.winner < 0 ? -1 : 1 - S.over.winner },
+    ev: S.ev.map(e => { const o = { ...e }; if ('x' in e) { o.x = W - e.x; o.y = W - e.y; } if ('me' in e) o.me = 1 - e.me; if ('side' in e) o.side = 1 - e.side; return o; }) });
+  // A short number for the whole fight, to check that a phone and the server agree
+  const hash = S => { let h = 2166136261; for (const c of JSON.stringify([S.t, S.seed, S.extra, S.nepa, S.dark, S.gens, S.alarm, S.wall, S.item, S.tanks.map(T => [T.x, T.y, T.d, T.cool, T.lives, T.out, T.safe, T.fast, T.slow, T.strong]), S.shots.map(b => [b.x, b.y, b.d, b.by]), S.map.map(r => r.join('')), S.over])) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  // Buttons as one small number: 0-4 for the way, 8 more for fire
+  const pack = i => (i.d >= 0 && i.d < 4 ? i.d + 1 : 0) + (i.f ? 8 : 0), unpack = b => ({ d: (b & 7) - 1, f: (b & 8) > 0 });
+  const api = { copy, flip, hash, pack, unpack, N, C, W, HZ, DX, DY, LIVES, GEN, ALARM, KINDS, LASTS, NEPA, SEE, walls, ARENAS, BASE, START, baseAt, fixed, open, valid, create, step, solid };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

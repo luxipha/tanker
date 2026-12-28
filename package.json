@@ -1,0 +1,9 @@
+{
+  "name": "tanker",
+  "version": "0.2.0",
+  "private": true,
+  "description": "A quick tank fight for phones. Protect your generator and blow up theirs.",
+  "scripts": { "start": "node server.js", "test": "node test.js && node test-server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
